@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ai-meeting-analyzer"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.168,<1",
+    "uvicorn>=0.35,<1",
+    "httpx>=0.28,<1",
+    "SQLAlchemy>=2,<3",
+    "psycopg[binary]>=3.2,<4",
+    "av>=16,<18",
+    "openai>=2,<3",
+    "python-dotenv>=1,<2",
+    "tzdata>=2025",
+]
+
+[tool.setuptools]
+py-modules = ["app", "meeting_ai", "meeting_db", "meeting_media", "meeting_worker"]
+
+[tool.vercel.fastapi.static]
+cdn = true

@@ -1,0 +1,18 @@
+.env
+.env.*
+.venv
+.data
+node_modules
+public
+dist
+build
+*.egg-info
+__pycache__
+*.docx
+Архитектурная схема.png
+ДЗ.txt
+Lite.txt
+Промпт*.txt
+PRD_AI_Meeting_Analyzer.md
+README.md
+supabase.sql

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="no-referrer">
+    <meta name="robots" content="noindex, nofollow">
+    <title>AI-анализатор видеовстреч</title>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand"><span class="brand-icon" aria-hidden="true">◈</span>AI-анализатор видеовстреч</div>
+      <button id="logout" type="button" class="quiet" hidden>Выйти</button>
+    </header>
+    <main>
+      <section id="login" class="login card" hidden>
+        <h1>Вход в архив встреч</h1>
+        <form id="login-form">
+          <label for="code">Персональный код</label>
+          <input id="code" type="password" maxlength="256" autocomplete="current-password" required>
+          <button type="submit" class="primary">Войти</button>
+          <p id="login-error" class="error" role="alert"></p>
+        </form>
+      </section>
+      <section id="workspace" hidden>
+        <h1>Мои встречи</h1>
+        <div class="upload-grid">
+          <section class="card upload" aria-labelledby="upload-title">
+            <h2 id="upload-title">Новая встреча</h2>
+            <div class="drop" id="drop">
+              <span class="upload-icon" aria-hidden="true">↑</span>
+              <div><button id="file-button" class="text-button" type="button">Выберите видео</button> или перетащите его сюда</div>
+              <p>MP4 или WebM · до 5 минут · до 50 МБ</p>
+              <input id="file" type="file" accept=".mp4,.webm,video/mp4,video/webm" hidden>
+            </div>
+            <fieldset id="mode">
+              <legend>Извлечение аудио</legend>
+              <label><input type="radio" name="mode" value="auto" checked>Авто</label>
+              <label><input type="radio" name="mode" value="browser">Браузер</label>
+              <label><input type="radio" name="mode" value="server">Сервер</label>
+            </fieldset>
+            <div id="steps"></div>
+            <progress id="progress" max="7" value="0" aria-label="Обработка встречи"></progress>
+            <p id="upload-status" role="status">Ожидание файла</p>
+            <p id="upload-error" class="error" role="alert"></p>
+            <button type="button" id="cancel-upload" hidden>Отменить незавершённую загрузку</button>
+          </section>
+          <section class="card budget">
+            <h2>Расходы за сегодня</h2>
+            <p class="muted">Сутки по Москве</p>
+            <div id="spent" class="spent">—</div>
+            <div class="meter" aria-hidden="true"><div id="meter-fill"></div></div>
+            <div id="remaining" class="muted">—</div>
+            <p id="reserve" class="muted"></p>
+          </section>
+        </div>
+        <div class="archive-grid card">
+          <aside class="history">
+            <h2>История</h2>
+            <label class="sr-only" for="search">Поиск по встречам</label>
+            <input id="search" type="search" placeholder="Поиск по встречам">
+            <div id="meetings"></div>
+          </aside>
+          <article class="detail">
+            <div id="detail"></div>
+            <div id="player"></div>
+          </article>
+        </div>
+      </section>
+      <p id="app-error" class="error" role="alert"></p>
+    </main>
+    <script type="module" src="/frontend/main.ts"></script>
+  </body>
+</html>

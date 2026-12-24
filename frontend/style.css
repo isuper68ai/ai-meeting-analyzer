@@ -1,0 +1,111 @@
+:root {
+  font-family: "Segoe UI", system-ui, sans-serif;
+  color: #242a24;
+  background: #f5f6ef;
+  font-synthesis: none;
+  --paper: #fffefa;
+  --line: #dedfd3;
+  --muted: #656b61;
+  --green: #24543b;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+.topbar {
+  min-height: 70px; padding: 14px 30px;
+  display: flex; justify-content: space-between; align-items: center;
+  background: var(--paper); border-bottom: 1px solid var(--line);
+}
+.brand { display: flex; align-items: center; gap: 12px; font-weight: 700; }
+.brand-icon, .upload-icon {
+  display: grid; place-items: center; border-radius: 12px; width: 38px; height: 38px;
+  color: white; background: var(--green); font-size: 24px;
+}
+main { max-width: none; margin: auto; padding: 38px 30px 60px; }
+h1 { margin: 0 0 24px; font-size: clamp(29px, 4vw, 46px); letter-spacing: -.05em; }
+h2 { font-size: 21px; margin: 0 0 14px; letter-spacing: -.025em; overflow-wrap: anywhere; }
+h3 { font-size: 16px; margin-top: 20px; }
+p { line-height: 1.55; }
+ul { padding-left: 22px; line-height: 1.55; }
+li + li { margin-top: 5px; }
+button, input { font: inherit; }
+button {
+  border: 1px solid var(--line); background: var(--paper); color: inherit;
+  cursor: pointer; border-radius: 8px; padding: 8px 12px;
+}
+button:hover { background: #edf2e8; }
+button:disabled { opacity: .55; cursor: default; }
+:focus-visible { outline: 2px solid #38805a; outline-offset: 3px; }
+.quiet { border: 0; }
+.primary { background: var(--green); color: #fff; border-color: var(--green); }
+.primary:hover { background: #18432d; }
+.text-button { color: var(--green); font-weight: 700; border: 0; background: none; padding: 0; text-decoration: underline; }
+input[type="password"], input[type="search"] {
+  border: 1px solid var(--line); background: #fff; color: inherit;
+  padding: 10px 12px; border-radius: 8px; width: 100%; min-width: 0;
+}
+.card { background: var(--paper); border: 1px solid var(--line); border-radius: 18px; }
+.login { max-width: 440px; padding: 28px; margin: 60px auto; }
+.login h1 { font-size: 31px; }
+.login input { display: block; margin: 8px 0 16px; }
+.upload-grid { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(230px, 1fr); gap: 18px; }
+.upload, .budget { padding: 22px; }
+.drop {
+  border: 1px dashed #9cab96; border-radius: 12px; padding: 18px; text-align: center;
+  background: #f7faf4; display: grid; justify-items: center; gap: 9px;
+}
+.drop.drag { background: #dcead9; border-color: var(--green); }
+.drop p { margin: 0; font-size: 13px; color: var(--muted); }
+.upload-icon { color: var(--green); background: #e2eee1; }
+#mode { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 13px; border: 0; margin: 15px 0 0; padding: 0; }
+#mode legend { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+#mode label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
+input[type="radio"] { accent-color: var(--green); }
+#upload-status { margin: 12px 0 0; font-size: 14px; color: var(--muted); }
+#upload-error:empty, #login-error:empty, #app-error:empty, #reserve:empty { display: none; }
+.muted { color: var(--muted); }
+.error { color: #a32727; }
+.warning { color: #744700; background: #fff3d4; border-radius: 8px; padding: 8px 12px; }
+.spent { margin: 20px 0 12px; font-size: clamp(21px, 3vw, 31px); font-weight: 700; letter-spacing: -.04em; }
+.meter { margin-bottom: 13px; height: 6px; border-radius: 10px; background: #e7ebdf; overflow: hidden; }
+#meter-fill { width: 0; height: 100%; background: var(--green); }
+.archive-grid { margin-top: 20px; display: grid; grid-template-columns: 280px minmax(0, 1fr); min-height: 440px; }
+.history { background: #fcfcf7; border-radius: 18px 0 0 18px; border-right: 1px solid var(--line); padding: 20px 16px; }
+.detail { padding: 22px 26px; min-width: 0; }
+.detail-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.detail-header p { margin-top: 0; overflow-wrap: anywhere; }
+#meetings { margin-top: 10px; }
+.meeting { display: grid; text-align: left; width: 100%; gap: 4px; margin: 6px 0; overflow-wrap: anywhere; }
+.meeting[aria-current="true"] { border-color: #a6b69f; background: #e9f1e5; }
+.meeting small, .filename { color: var(--muted); font-size: 12px; }
+.status { font-size: 12px; border-radius: 20px; padding: 6px 9px; white-space: nowrap; background: #e5eee2; color: var(--green); }
+.status.error { color: #8d2929; background: #f9e5e0; }
+.status.processing, .status.uploading { background: #efead7; color: #6a5421; }
+.actions, .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.actions button, .tabs button, .costs { font-size: 13px; }
+.danger { color: #982c2c; }
+.tabs { border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+.tabs .chosen { background: var(--green); color: white; }
+.segment { border-bottom: 1px solid var(--line); padding: 12px 0; }
+.segment p { margin: 4px 0 0; }
+.timestamp { font-variant-numeric: tabular-nums; margin-right: 12px; color: var(--muted); }
+audio { width: 100%; }
+#player:not(:empty) { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 4px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 760px) {
+  main { padding: 22px 30px; }
+  .upload-grid, .archive-grid { grid-template-columns: 1fr; }
+  .history { border-right: 0; border-bottom: 1px solid var(--line); border-radius: 18px 18px 0 0; }
+}
+
+.upload { min-width: 0; }
+#steps { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 5px; margin: 20px 0 9px; font-size: 13px; color: var(--muted); }
+#steps span { padding: 5px 6px; border-radius: 6px; }
+#steps .current { background: var(--green); color: white; font-weight: 600; }
+#steps .done { color: var(--green); }
+#steps .failed { color: #962929; background: #fae3de; }
+#progress { display: block; width: 100%; height: 9px; border: 0; border-radius: 8px; overflow: hidden; appearance: none; background: #e7ebdf; accent-color: var(--green); }
+#progress::-webkit-progress-bar { background: #e7ebdf; }
+#progress::-webkit-progress-value { background: var(--green); transition: width .3s ease; }
+#progress::-moz-progress-bar { background: var(--green); }
+#progress.failed { --green: #a32727; }

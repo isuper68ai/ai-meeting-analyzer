@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+.venv/
+.data/
+__pycache__/
+.pytest_cache/
+node_modules/
+public/
+dist/
+build/
+*.egg-info/
+.vercel/
+
+.vercel
+.env*

@@ -1,0 +1,9 @@
+{
+  "framework": "fastapi",
+  "regions": ["fra1"],
+  "buildCommand": "npm ci --include=dev && npm run build",
+  "functions": { "app.py": { "maxDuration": 300, "excludeFiles": "{node_modules/**,.data/**,.venv/**}" } },
+  "headers": [
+    { "source": "/(.*)", "headers": [{ "key": "Referrer-Policy", "value": "no-referrer" }] }
+  ]
+}

@@ -182,6 +182,10 @@ def process_stage(store, meeting):
                 content = audio.read_bytes()
         else:
             transcript = json.loads(meeting["transcript"])
+            for segment in transcript["segments"]:
+                segment["speaker"] = segment.get("original_speaker", segment["speaker"])
+                segment.pop("ru", None)
+                segment.pop("en", None)
             payload = ai.summary_input(transcript)
 
         attempt = reserve(meeting, model, maximum)
@@ -201,14 +205,16 @@ def process_stage(store, meeting):
             with locked() as conn:
                 if current(conn, meeting):
                     settle(conn, attempt, cost, request_id)
-                    if not finished:
+                    if not finished or (not summary and meeting["summary"]):
                         fail(conn, meeting_id, warning, True)
                         return
                     execute(conn, """
-                        UPDATE meetings SET summary = :data, title = COALESCE(:title, title),
+                        UPDATE meetings SET transcript = :transcript, summary = :data, title = COALESCE(:title, title),
                             warning = :warning WHERE id = :id
-                        """, data=json.dumps(summary, ensure_ascii=False) if summary else None,
-                        title=summary["title"][:200] if summary else None, warning=warning, id=meeting_id)
+                        """, transcript=json.dumps(transcript, ensure_ascii=False),
+                        data=json.dumps(summary, ensure_ascii=False) if summary else None,
+                        title=summary["title"][:200] if summary and not meeting["summary"] else None,
+                        warning=warning, id=meeting_id)
                     advance(conn, meeting, "saving")
     except Exception as exc:
         # Error objects from OpenAI and Storage may contain sensitive response bodies.

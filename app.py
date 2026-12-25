@@ -15,6 +15,8 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
+from cloud_import import fetch_video
+from meeting_media import MediaError
 from meeting_ai import AnalysisUnavailable, model_and_reserve
 from meeting_db import (
     DAILY_LIMIT, HOSTED, MAX_AUDIO, MAX_VIDEO, MEDIA_ALLOWANCE, RETENTION,
@@ -205,6 +207,10 @@ def free_space(conn, needed):
 
 @app.post("/api/uploads", dependencies=[Depends(require_session)])
 def start_upload(data: Upload):
+    return register_source(data)
+
+
+def register_source(data: Upload, *, imported=False):
     filename = data.filename.replace("\\", "/").rsplit("/", 1)[-1]
     if Path(filename).suffix.lower() not in {".mp4", ".webm"}:
         raise HTTPException(422, "Выберите видео MP4 или WebM.")
@@ -236,8 +242,31 @@ def start_upload(data: Upload):
             """, id=meeting_id, digest=data.digest, filename=filename, ts=ts,
             kind=data.kind, size=data.source_bytes)
         path = source_path({"id": meeting_id})
-        url = store.signed_upload(path)
+        url = None if imported else store.signed_upload(path)
     return {"id": meeting_id, "url": url, "cloud": store.cloud}
+
+
+class CloudLink(BaseModel):
+    url: str = Field(min_length=1, max_length=8192)
+
+
+@app.post("/api/import", dependencies=[Depends(require_session)])
+def import_video(link: CloudLink):
+    try:
+        name, digest, content = fetch_video(link.url)
+    except MediaError as exc:
+        raise HTTPException(422, str(exc)) from None
+    task = register_source(Upload(filename=name, digest=digest, kind="video",
+                                  source_bytes=len(content), video_bytes=len(content)), imported=True)
+    if task.get("duplicate"):
+        return task
+    mid = UUID(task["id"])
+    try:
+        store.put(source_path(task), content, "video/mp4" if name.endswith(".mp4") else "video/webm")
+        return complete_upload(mid)
+    except Exception:
+        cancel_upload(mid)
+        raise
 
 
 @app.put("/api/uploads/{meeting_id}/file", dependencies=[Depends(require_session)])
@@ -360,10 +389,18 @@ def delete(meeting_id: UUID):
 
 
 @app.post("/api/meetings/{meeting_id}/retry", dependencies=[Depends(require_session)])
-def retry(meeting_id: UUID):
+def retry(meeting_id: UUID, reanalyze: bool = False):
     with locked() as conn:
         meeting = get_meeting(conn, meeting_id)
         require_idle(conn)
+        if reanalyze:
+            if meeting["status"] != "ready" or not meeting["transcript"] or not json.loads(meeting["transcript"])["segments"]:
+                raise HTTPException(409, "Для повторного анализа нужна готовая расшифровка с речью.")
+            execute(conn, """
+                UPDATE meetings SET status = 'processing', stage = 'analyzing', error = NULL,
+                    retryable = 0, updated = :ts WHERE id = :id
+                """, ts=now(), id=meeting["id"])
+            return {"ok": True}
         if meeting["status"] != "error" or not meeting["retryable"]:
             raise HTTPException(409, "Этот этап нельзя повторить автоматически.")
         execute(conn, """

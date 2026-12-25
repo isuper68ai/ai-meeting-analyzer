@@ -23,7 +23,7 @@ type Summary = {
 };
 type Details = Meeting & {
   duration: number | null;
-  transcript: { segments: { speaker: string; start: number; end: number; text: string }[] } | null;
+  transcript: { language?: string; segments: { ru?: string; en?: string; speaker: string; start: number; end: number; text: string }[] } | null;
   summary: Summary | null;
   costs: { transcribing: number; analyzing: number };
   estimated: boolean;
@@ -37,10 +37,10 @@ type Upload = { id: string; url: string; cloud: boolean; duplicate?: boolean };
 
 const stages: Record<string, string> = {
   uploading: "Передача файла", extracting: "Извлечение аудио", transcribing: "Распознавание речи",
-  analyzing: "Анализ расшифровки", saving: "Сохранение", ready: "Готово", error: "Ошибка",
+  analyzing: "Анализ расшифровки", saving: "Сохранение", ready: "Готов", error: "Ошибка",
 };
 const statuses: Record<string, string> = {
-  uploading: "Обрабатывается", processing: "Обрабатывается", ready: "Готово", error: "Ошибка",
+  uploading: "Обрабатывается", processing: "Обрабатывается", ready: "Готов", error: "Ошибка",
 };
 
 function $<T extends HTMLElement = HTMLElement>(id: string): T {
@@ -96,13 +96,15 @@ const time = (seconds: number) =>
 let loggedIn = false;
 let selected = "";
 let currentJob = "";
+let cloudJob = "";
+let language: "ru" | "en" = "ru";
 let browserAudio = false;
 function progress(stage: string, failed = false) {
   const steps = [
     ["idle", "Ожидание"], ["checking", "Проверка"],
     ...(browserAudio ? [["browser", "Извлечение аудио"]] : []),
     ["uploading", "Загрузка"], ["extracting", browserAudio ? "Проверка аудио" : "Извлечение аудио"],
-    ["transcribing", "Распознавание"], ["analyzing", "Анализ"], ["saving", "Сохранение"], ["ready", "Готово"],
+    ["transcribing", "Распознавание"], ["analyzing", "Анализ"], ["saving", "Сохранение"], ["ready", "Готов"],
   ];
   const index = Math.max(0, steps.findIndex(([key]) => key === stage));
   const bar = $<HTMLProgressElement>("progress");
@@ -135,6 +137,9 @@ function setSession(visible: boolean) {
   $("workspace").hidden = !visible;
   $("logout").hidden = !visible;
   if (!visible) {
+    $("cloud-status").replaceChildren();
+    $<HTMLInputElement>("cloud-url").value = "";
+    currentJob = cloudJob = "";
     selected = "";
     selectedSnapshot = "";
     playerKey = "";
@@ -145,6 +150,8 @@ function setSession(visible: boolean) {
 }
 
 function setUploadControls() {
+  $<HTMLButtonElement>("import-button").disabled = busy || active;
+  $<HTMLInputElement>("cloud-url").disabled = busy || active;
   $<HTMLButtonElement>("file-button").disabled = busy || active;
   $<HTMLInputElement>("file").disabled = busy || active;
   $<HTMLFieldSetElement>("mode").disabled = busy || active;
@@ -168,6 +175,13 @@ function updateHistory(data: History) {
     if (job && currentJob !== job.id) {
       currentJob = job.id;
       browserAudio = false;
+    }
+    if (job && job.id === cloudJob) {
+      if (job.status === "ready") $("cloud-status").textContent = "Готов";
+      else if (job.status === "error") {
+        $("cloud-status").textContent = job.error;
+        if (job.stage === "extracting") offerFile();
+      } else $("cloud-status").textContent = stages[job.stage];
     }
     progress(job?.stage ?? "idle", job?.status === "error");
     $("upload-status").textContent = processing
@@ -221,6 +235,7 @@ function select(id: string) {
     $("player").replaceChildren();
     playerKey = "";
     selectedSnapshot = "";
+    language = "ru";
     tab = "summary";
   }
   selected = id;
@@ -240,7 +255,7 @@ function sections(summary: Summary): [string, string[]][] {
 }
 
 function renderDetail(meeting: Details) {
-  const snapshot = JSON.stringify([meeting, tab]);
+  const snapshot = JSON.stringify([meeting, tab, language]);
   if (snapshot === selectedSnapshot) return;
   selectedSnapshot = snapshot;
   const content = $("detail");
@@ -253,7 +268,12 @@ function renderDetail(meeting: Details) {
   if (meeting.status === "uploading" || meeting.status === "processing") {
     content.append(node("p", stages[meeting.stage], "muted"));
   }
-  if (meeting.error) content.append(node("p", meeting.error, "error"));
+  if (meeting.error) {
+    content.append(node("p", meeting.error, "error"));
+    if (meeting.stage === "extracting") {
+      content.append(button("Загрузить файл с компьютера", () => $<HTMLInputElement>("file").click(), "text-button"));
+    }
+  }
   if (meeting.warning) content.append(node("p", meeting.warning, "warning"));
   if (meeting.estimated) {
     const { transcribing, analyzing } = meeting.costs;
@@ -265,6 +285,11 @@ function renderDetail(meeting: Details) {
   if (meeting.retryable) actions.append(button("Повторить", () => void runAction(
     () => api(`/api/meetings/${meeting.id}/retry`, "POST"))));
   if (meeting.status === "ready") {
+    if (meeting.transcript?.segments.length) actions.append(button("Повторить анализ", () => {
+      if (!window.confirm("Обновить имена в расшифровке и пересобрать конспект? Будет оплачен только анализ текста через OpenAI.")) return;
+      currentJob = meeting.id;
+      void runAction(() => api(`/api/meetings/${meeting.id}/retry?reanalyze=true`, "POST"));
+    }));
     actions.append(button("Переименовать", () => {
       const value = window.prompt("Название встречи", meeting.title);
       if (value?.trim()) void runAction(() => api(`/api/meetings/${meeting.id}`, "PATCH", { title: value.trim() }));
@@ -305,11 +330,25 @@ function renderDetail(meeting: Details) {
           content.append(list);
         }
       }
-    } else for (const segment of meeting.transcript?.segments ?? []) {
+    } else {
+      const segments = meeting.transcript?.segments ?? [];
+      const bilingual = segments.length > 0 && segments.every(s => s.en && s.ru);
+      if (bilingual) {
+        const languages = node("div", "", "tabs");
+        for (const [key, label] of [["ru", "Русский"], ["en", "English"]] as const) {
+          const choice = button(label, () => { language = key; renderDetail(meeting); },
+            language === key ? "chosen" : "");
+          choice.setAttribute("aria-pressed", String(language === key));
+          languages.append(choice);
+        }
+        content.append(languages);
+      }
+      for (const segment of segments) {
       const row = node("div", "", "segment");
       row.append(node("span", `${time(segment.start)}–${time(segment.end)}`, "timestamp"),
-        node("strong", segment.speaker), node("p", segment.text));
+        node("strong", segment.speaker), node("p", bilingual ? segment[language]! : segment.text));
       content.append(row);
+      }
     }
   }
   renderPlayer(meeting);
@@ -351,10 +390,45 @@ async function runAction(action: () => Promise<unknown>, reload = true) {
   }
 }
 
+function offerFile() {
+  $("cloud-status").append(" ", button("Загрузить файл с компьютера", () => $<HTMLInputElement>("file").click(), "text-button"));
+}
+
+$("cloud-import").addEventListener("submit", async event => {
+  event.preventDefault();
+  if (busy || active) return;
+  const input = $<HTMLInputElement>("cloud-url");
+  busy = true;
+  browserAudio = false;
+  currentJob = cloudJob = uploadNote = "";
+  $("upload-error").textContent = "";
+  setUploadControls();
+  progress("checking");
+  $("upload-status").textContent = "Проверка ссылки и скачивание. Не закрывайте страницу.";
+  $("cloud-status").textContent = "Скачивание из облака…";
+  try {
+    const task = await api<{ id: string; duplicate?: boolean }>("/api/import", "POST", { url: input.value.trim() });
+    input.value = "";
+    $<HTMLInputElement>("search").value = "";
+    currentJob = cloudJob = task.id;
+    progress(task.duplicate ? "ready" : "extracting");
+    $("cloud-status").textContent = task.duplicate ? "Готов" : "Видео получено. Страницу можно закрыть.";
+    select(task.id);
+  } catch (error) {
+    $("cloud-status").textContent = error instanceof APIError ? error.message : "Связь прервана. Проверьте историю встреч.";
+    offerFile();
+  } finally {
+    busy = false;
+    setUploadControls();
+    void refresh();
+  }
+});
+
 async function submitFile(file: File) {
   if (busy || active) return;
   busy = true;
-  currentJob = "";
+  currentJob = cloudJob = "";
+  $("cloud-status").replaceChildren();
   browserAudio = false;
   progress("checking");
   setUploadControls();
@@ -367,7 +441,7 @@ async function submitFile(file: File) {
     const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", await file.arrayBuffer()));
     const digest = Array.from(hash, (byte) => byte.toString(16).padStart(2, "0")).join("");
     const existing = await api<{ id: string } | null>(`/api/duplicate/${digest}`);
-    if (existing) { currentJob = existing.id; select(existing.id); return; }
+    if (existing) { currentJob = existing.id; $<HTMLInputElement>("search").value = ""; select(existing.id); return; }
     const mode = document.querySelector<HTMLInputElement>("input[name=mode]:checked")?.value;
     let source: Blob = file;
     let kind = "video";

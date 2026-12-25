@@ -39,6 +39,15 @@
               <label><input type="radio" name="mode" value="browser">Браузер</label>
               <label><input type="radio" name="mode" value="server">Сервер</label>
             </fieldset>
+            <form id="cloud-import">
+              <label for="cloud-url">Импорт из облака</label>
+              <p class="muted">Прямая ссылка на MP4 или WebM до 50 МБ и 5 минут. Dropbox, Google Cloud Storage, S3, Supabase Storage, Azure Blob или Яндекс Диск.</p>
+              <div class="cloud-row">
+                <input id="cloud-url" type="url" required maxlength="8192" autocomplete="off" placeholder="https://…" aria-label="Ссылка на скачивание">
+                <button class="primary" type="submit" id="import-button">Импортировать</button>
+              </div>
+              <div id="cloud-status" role="status"></div>
+            </form>
             <div id="steps"></div>
             <progress id="progress" max="7" value="0" aria-label="Обработка встречи"></progress>
             <p id="upload-status" role="status">Ожидание файла</p>

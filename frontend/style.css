@@ -109,3 +109,9 @@ audio { width: 100%; }
 #progress::-webkit-progress-value { background: var(--green); transition: width .3s ease; }
 #progress::-moz-progress-bar { background: var(--green); }
 #progress.failed { --green: #a32727; }
+
+#cloud-import { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 16px; }
+#cloud-import label { font-weight: 600; }
+#cloud-import p, #cloud-status { font-size: 13px; margin: 7px 0; }
+.cloud-row { display: flex; flex-wrap: wrap; gap: 10px; }
+#cloud-url { flex: 1 1 210px; min-width: 0; padding: 10px; border: 1px solid var(--line); border-radius: 9px; font: inherit; }

@@ -19,7 +19,7 @@ dependencies = [
 ]
 
 [tool.setuptools]
-py-modules = ["app", "meeting_ai", "meeting_db", "meeting_media", "meeting_worker"]
+py-modules = ["app", "cloud_import", "meeting_ai", "meeting_db", "meeting_media", "meeting_worker"]
 
 [tool.vercel.fastapi.static]
 cdn = true
